@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>GopalBookstore</title>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    body {
+      font-family: 'Georgia', serif;
+      background-color: #fdf6e3;
+      color: #333;
+      margin: 20px;
+    }
+    h1 {
+      text-align: center;
+      color: #6b4c35;
+    }
+    .billing-container {
+      max-width: 800px;
+      margin: auto;
+      background: #fff8e1;
+      padding: 20px;
+      border: 1px solid #e0c097;
+      border-radius: 8px;
+      box-shadow: 2px 2px 10px rgba(0,0,0,0.1);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+    th, td {
+      border: 1px solid #d2b48c;
+      padding: 10px;
+      text-align: center;
+    }
+    th {
+      background-color: #ffe0b2;
+    }
+    input {
+      width: 100%;
+      padding: 5px;
+    }
+    .btn {
+      margin-top: 15px;
+      padding: 10px 20px;
+      background-color: #8d6e63;
+      color: white;
+      border: none;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+    .btn:hover {
+      background-color: #6d4c41;
+    }
+    .total {
+      text-align: right;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="billing-container" id="billArea">
+    <h1>📚 Bookstore Billing</h1>
+    <table id="billTable">
+      <thead>
+        <tr>
+          <th>Book Name</th>
+          <th>Quantity</th>
+          <th>Price (₹)</th>
+          <th>Total (₹)</th>
+        </tr>
+      </thead>
+      <tbody id="billBody">
+        <!-- Rows will be inserted here -->
+      </tbody>
+    </table>
+    <button class="btn" onclick="addRow()">➕ Add Book</button>
+    <div class="total" id="grandTotal">Grand Total: ₹0</div>
+  </div>
+  <button class="btn" id="downloadBtn">📄 Download PDF</button>
+
+  <script>
+    window.onload = () => {
+      const savedData = JSON.parse(localStorage.getItem("billData")) || [];
+      savedData.forEach(item => addRow(item.name, item.qty, item.price));
+      if (savedData.length === 0) addRow(); // add one empty row if no saved data
+      calculateTotals();
+
+      document.getElementById("downloadBtn").addEventListener("click", generatePDF);
+    };
+
+    function addRow(name = "", qty = 1, price = 0) {
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td><input type="text" value="${name}" placeholder="Book Title" oninput="saveData()"></td>
+        <td><input type="number" min="1" value="${qty}" onchange="calculateTotals()"></td>
+        <td><input type="number" min="0" value="${price}" onchange="calculateTotals()"></td>
+        <td class="item-total">0</td>
+      `;
+      document.getElementById('billBody').appendChild(row);
+      calculateTotals();
+    }
+
+    function calculateTotals() {
+      let grandTotal = 0;
+      const rows = document.querySelectorAll('#billBody tr');
+      const billData = [];
+
+      rows.forEach(row => {
+        const name = row.cells[0].querySelector('input').value;
+        const qty = row.cells[1].querySelector('input').valueAsNumber || 0;
+        const price = row.cells[2].querySelector('input').valueAsNumber || 0;
+        const total = qty * price;
+        row.cells[3].textContent = total.toFixed(2);
+        grandTotal += total;
+
+        billData.push({ name, qty, price });
+      });
+
+      document.getElementById('grandTotal').textContent = 'Grand Total: ₹' + grandTotal.toFixed(2);
+
+      localStorage.setItem("billData", JSON.stringify(billData));
+    }
+
+    function saveData() {
+      calculateTotals(); // also triggers save
+    }
+
+    function generatePDF() {
+      calculateTotals();
+      const element = document.getElementById('billArea');
+      const opt = {
+        margin: 0.5,
+        filename: 'Bookstore_Bill.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+      };
+      html2pdf().set(opt).from(element).save();
+    }
+  </script>
+</body>
+</html>
